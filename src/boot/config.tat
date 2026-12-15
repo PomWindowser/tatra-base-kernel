@@ -1,0 +1,7 @@
+# Tatra Base Kernel 0.1.0 boot configuration, stored at C:/boot/config.tat.
+# Plain text on purpose; the kernel only checks that the file exists.
+kernel = C:/sys/krnl.tat
+display = C:/sys/drivers/tbdg.to
+tools = C:/norm/tools
+recovery = C:/rf
+mode = 32x
