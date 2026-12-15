@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tatra Base Kernel is a freestanding 32-bit x86 kernel with a custom BIOS bootloader, RAM filesystem and shell tools.">
+  <title>Tatra Base Kernel — v0.1.0-alpha</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script defer src="../js/gallery.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <h1>Tatra Base Kernel</h1>
+      <p class="subtitle">A small 32-bit x86 operating system project</p>
+      <p class="release"><strong>v0.1.0-alpha</strong> · i686 · GPL-2.0-only</p>
+    </header>
+
+    <section class="section" id="about">
+      <h2>About</h2>
+      <p>Tatra is a freestanding 32-bit x86 kernel with a custom two-stage BIOS bootloader. It starts from a disk image, enters protected mode, mounts a RAM-based filesystem and provides a shell for flat <code>.tat</code> tools and <code>.to</code> drivers.</p>
+      <p>The kernel, tools and drivers currently execute in Ring 0. The project is developed as a bare-metal operating system, rather than as an application running on top of another OS.</p>
+      <p class="facts"><strong>Release:</strong> v0.1.0-alpha<br><strong>Architecture:</strong> 32-bit x86 / i686<br><strong>Boot:</strong> BIOS<br><strong>Languages:</strong> C and assembly</p>
+    </section>
+
+    <hr>
+
+    <section class="section" id="downloads">
+      <h2>Downloads</h2>
+      <p>Files for the first public alpha are available below.</p>
+      <table class="downloads">
+        <thead>
+          <tr><th>File</th><th>Description</th><th>Download</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>tatra-base-kernel-v0.1.0-alpha.img</code></td>
+            <td>Bootable Tatra Base Kernel image</td>
+            <td><a class="download-link" href="https://github.com/PomWindowser/tatra-base-kernel/releases/download/v0.1.0-alpha/tatra-base-kernel-v0.1.0-alpha.img">Download image</a></td>
+          </tr>
+          <tr>
+            <td><code>Source code (ZIP)</code></td>
+            <td>Source snapshot for v0.1.0-alpha</td>
+            <td><a class="download-link" href="https://github.com/PomWindowser/tatra-base-kernel/archive/refs/tags/v0.1.0-alpha.zip">Download source</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <p><a href="https://github.com/PomWindowser/tatra-base-kernel/releases/tag/v0.1.0-alpha">Release notes and release assets</a></p>
+    </section>
+
+    <hr>
+
+    <section class="section" id="gallery">
+      <h2>Gallery</h2>
+      <p>QEMU screenshots from the v0.1.0-alpha test build.</p>
+      <div class="gallery">
+        <figure class="gallery-main">
+          <a href="../assets/boot.png" class="gallery-link" data-caption="Boot log and shell prompt">
+            <img src="../assets/boot.png" alt="Tatra kernel boot log ending at the C slash prompt">
+          </a>
+          <figcaption><strong>Boot and shell</strong> — startup log and the <code>C:/&gt;</code> prompt.</figcaption>
+        </figure>
+        <figure>
+          <a href="../assets/recovery.png" class="gallery-link" data-caption="Recovery console">
+            <img src="../assets/recovery.png" alt="Tatra recovery console with Auto repair selected">
+          </a>
+          <figcaption><strong>Recovery console</strong> — repair, shell, boot and shutdown options.</figcaption>
+        </figure>
+        <figure>
+          <a href="../assets/display.png" class="gallery-link" data-caption="Framebuffer display test">
+            <img src="../assets/display.png" alt="Complete QEMU window showing the Tatra framebuffer colour test">
+          </a>
+          <figcaption><strong>Display test</strong> — red, green and blue framebuffer output.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <hr>
+
+    <section class="section" id="building">
+      <h2>Building</h2>
+      <p>The source tree is built with Clang/LLVM, GNU Make and Python 3. Build instructions and required tools are documented in the repository.</p>
+      <p><a href="https://github.com/PomWindowser/tatra-base-kernel#readme">Read the build instructions</a></p>
+    </section>
+
+    <hr>
+
+    <section class="section" id="source">
+      <h2>Source</h2>
+      <p><a href="https://github.com/PomWindowser/tatra-base-kernel">GitHub repository</a></p>
+      <p><a href="https://github.com/PomWindowser/tatra-base-kernel/archive/refs/tags/v0.1.0-alpha.zip">Download source code for v0.1.0-alpha</a></p>
+      <p><a href="https://github.com/PomWindowser/tatra-base-kernel/tree/main/docs">Documentation</a></p>
+      <p><a href="https://github.com/PomWindowser/tatra-base-kernel/blob/main/LICENSE">License</a></p>
+    </section>
+
+    <footer>
+      <p>Tatra Base Kernel v0.1.0-alpha</p>
+      <p>Copyright &copy; 2026 PomWindowser.</p>
+      <p><a href="https://github.com/PomWindowser/tatra-base-kernel">GitHub</a> | <a href="https://github.com/PomWindowser/tatra-base-kernel/releases">Releases</a></p>
+    </footer>
+  </main>
+
+  <dialog id="viewer" aria-label="Image preview">
+    <form method="dialog" class="viewer-close-form"><button class="close" aria-label="Close image preview">×</button></form>
+    <img id="viewer-image" src="" alt="">
+    <p id="viewer-caption"></p>
+  </dialog>
+</body>
+</html>
