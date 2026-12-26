@@ -19,22 +19,6 @@ pong, breakout, and a wireframe 3D demo), all drawn on a black framebuffer.
 
 Author: PomWindowser, 2026.
 
-## What changed in this preview
-
-- Moved system and recovery onto two real FAT32 partitions (`C:/` and `R:/`)
-  with labels, flags and mount order driven by `C:/sys/drives.cfg`
-- Took hardcoded paths out of stage 2 and the kernel; everything resolves from
-  `C:/boot/config.inf` and fails outright if a key is missing
-- Turned `tat_api.tat` and `to_api.tat` into real compiled binary modules
-  instead of marker files, with no static fallback tables if they break
-- Wired boot checks, optional tool checks and Auto Repair to `C:/sys/manifest.txt`
-  (CRC32 + size, deduplicated missing list, repairs the manifest itself too)
-- Gated recovery menus behind header/payload CRC checks on `R:/recovery.tat`
-- Made volume wipe zero the disk MBR so firmware stops trying to boot Tatra
-- Updated `write` to strip CR and tabs on load (no stray `?` glyphs) up to 32 KiB
-- Switched the `.tbs` games to dirty-region redraws with a 12 px text advance
-- Left `C:/videos/` empty on the setup floppy so it fits the payload window
-
 ## Layout
 
 - `C:/sys/krnl.tat` - flat 32-bit kernel loaded at 1 MiB
