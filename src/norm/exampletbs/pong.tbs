@@ -1,0 +1,197 @@
+# pong.tbs
+# W/S or Up/Down moves the left paddle. Q or ESC quits. First to 7 wins.
+
+W = width()
+H = height()
+BG = 0x000000
+FG = 0xFFFFFF
+ACCENT = 0xFFFFFF
+BALL = 0xFFFFFF
+DIM = 0x404040
+TEXT_DIM = 0xA0A0A0
+
+PW = 14
+PH = 84
+BS = 12
+LEFT_X = 28
+RIGHT_X = W - LEFT_X - PW
+ly = H / 2 - PH / 2
+ry = ly
+score_l = 0
+score_r = 0
+bx = W / 2 - BS / 2
+by = H / 2 - BS / 2
+vx = 4
+vy = 3
+running = true
+winner = ""
+
+fn reset_ball(toward_left)
+    bx = W / 2 - BS / 2
+    by = H / 2 - BS / 2
+    if toward_left
+        vx = -4
+    else
+        vx = 4
+    end
+    vy = rnd(5) - 2
+    if vy == 0
+        vy = 2
+    end
+end
+
+fn clamp_paddle(y, h, ph)
+    if y < 0
+        return 0
+    end
+    if y + ph > h
+        return h - ph
+    end
+    return y
+end
+
+fn draw_center()
+    y = 0
+    while y < H
+        rect(W / 2 - 1, y, 2, 14, DIM)
+        y = y + 28
+    end
+end
+
+fn draw_score()
+    rect(W / 2 - 90, 12, 180, 24, BG)
+    text(W / 2 - 80, 20, str(score_l) + "   :   " + str(score_r), FG, BG)
+end
+
+fn draw_paddles()
+    rect(LEFT_X, ly, PW, PH, ACCENT)
+    rect(RIGHT_X, ry, PW, PH, ACCENT)
+end
+
+fn draw_winner()
+    rect(W / 2 - 140, H / 2 - 46, 280, 92, DIM)
+    rect(W / 2 - 138, H / 2 - 44, 276, 88, BG)
+    text(W / 2 - 96, H / 2 - 18, winner + " WINS!", FG, BG)
+    text(W / 2 - 88, H / 2 + 8, "press any key", TEXT_DIM, BG)
+end
+
+gclear(BG)
+draw_center()
+draw_score()
+text(W / 2 - 150, 44, "PONG  W/S or arrows  Q quit", TEXT_DIM, BG)
+draw_paddles()
+rect(bx, by, BS, BS, BALL)
+
+while running
+    old_ly = ly
+    old_ry = ry
+    old_bx = bx
+    old_by = by
+    changed = false
+    scored = false
+
+    k = key()
+    if k == 27 or k == 113 or k == 81
+        running = false
+    elif winner != ""
+        if k != 0
+            running = false
+        end
+    else
+        if k == 119 or k == 87 or k == 256
+            ly = clamp_paddle(ly - 16, H, PH)
+        elif k == 115 or k == 83 or k == 257
+            ly = clamp_paddle(ly + 16, H, PH)
+        end
+
+        target = by + BS / 2 - PH / 2
+        if target > ry + 3
+            ry = ry + 3
+        elif target < ry - 3
+            ry = ry - 3
+        end
+        ry = clamp_paddle(ry, H, PH)
+
+        bx = bx + vx
+        by = by + vy
+
+        if by <= 0
+            by = 0
+            vy = -vy
+        elif by + BS >= H
+            by = H - BS
+            vy = -vy
+        end
+
+        if vx < 0 and bx <= LEFT_X + PW and bx + BS >= LEFT_X
+            if by + BS >= ly and by <= ly + PH
+                bx = LEFT_X + PW
+                vx = -vx
+                if vx < 20
+                    vx = vx + 1
+                end
+                hit = (by + BS / 2 - (ly + PH / 2)) / 10
+                vy = vy + hit
+                if vy > 9
+                    vy = 9
+                elif vy < -9
+                    vy = -9
+                end
+            end
+        end
+        if vx > 0 and bx + BS >= RIGHT_X and bx <= RIGHT_X + PW
+            if by + BS >= ry and by <= ry + PH
+                bx = RIGHT_X - BS
+                vx = -vx
+                hit = (by + BS / 2 - (ry + PH / 2)) / 10
+                vy = vy + hit
+                if vy > 9
+                    vy = 9
+                elif vy < -9
+                    vy = -9
+                end
+            end
+        end
+
+        if bx + BS < 0
+            score_r = score_r + 1
+            scored = true
+            if score_r >= 7
+                winner = "RIGHT"
+            else
+                reset_ball(false)
+            end
+        elif bx > W
+            score_l = score_l + 1
+            scored = true
+            if score_l >= 7
+                winner = "LEFT"
+            else
+                reset_ball(true)
+            end
+        end
+
+        if old_ly != ly or old_ry != ry or old_bx != bx or old_by != by
+            rect(LEFT_X, old_ly, PW, PH, BG)
+            rect(RIGHT_X, old_ry, PW, PH, BG)
+            rect(old_bx, old_by, BS, BS, BG)
+            draw_center()
+            draw_paddles()
+            rect(bx, by, BS, BS, BALL)
+        end
+        if scored
+            draw_score()
+        end
+        if winner != ""
+            draw_winner()
+        end
+        changed = true
+    end
+    if changed
+        sleep(16)
+    else
+        sleep(20)
+    end
+end
+
+gclear(BG)

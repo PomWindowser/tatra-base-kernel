@@ -1,0 +1,265 @@
+# breakout.tbs
+# A/D or Left/Right moves, SPACE launches, Q or ESC quits.
+
+W = width()
+H = height()
+BG = 0x000000
+FG = 0xFFFFFF
+PAD = 0xFFFFFF
+BALL = 0xFFFFFF
+DIM = 0xA0A0A0
+
+PAD_W = 120
+PAD_H = 12
+px = W / 2 - PAD_W / 2
+py = H - 44
+BS = 10
+bx = W / 2 - BS / 2
+by = py - BS
+vx = 0
+vy = 0
+stuck = true
+lives = 3
+score = 0
+level = 1
+running = true
+over = false
+message = ""
+
+COLS = 10
+ROWS = 5
+MARGIN = 60
+TOP = 80
+GAP = 5
+BW = (W - MARGIN * 2 - GAP * (COLS - 1)) / COLS
+BH = 22
+
+bricks = array2(ROWS, COLS)
+palette = array(5)
+palette[0] = 0xFF5C64
+palette[1] = 0xFFA24C
+palette[2] = 0xFFE45C
+palette[3] = 0x62E07C
+palette[4] = 0x54C8FF
+
+fn reset_bricks()
+    for r = 0 to ROWS - 1
+        for c = 0 to COLS - 1
+            bricks[r][c] = 1
+        end
+    end
+end
+
+fn draw_all_bricks()
+    for r = 0 to ROWS - 1
+        for c = 0 to COLS - 1
+            if bricks[r][c] == 1
+                rect(MARGIN + c * (BW + GAP), TOP + r * (BH + GAP), BW, BH, palette[r])
+            end
+        end
+    end
+end
+
+fn clear_bricks_area()
+    rect(MARGIN - 2, TOP - 2, W - MARGIN * 2 + 4, ROWS * (BH + GAP) + 4, BG)
+end
+
+fn reset_ball()
+    stuck = true
+    bx = px + PAD_W / 2 - BS / 2
+    by = py - BS
+    vx = 0
+    vy = 0
+end
+
+fn launch_ball()
+    if stuck
+        stuck = false
+        if rnd(2) == 0
+            vx = -4
+        else
+            vx = 4
+        end
+        vy = -5
+    end
+end
+
+fn bricks_left()
+    n = 0
+    for r = 0 to ROWS - 1
+        for c = 0 to COLS - 1
+            if bricks[r][c] == 1
+                n = n + 1
+            end
+        end
+    end
+    return n
+end
+
+fn draw_hud()
+    rect(16, 8, W - 32, 44, BG)
+    text(24, 16, "BREAKOUT  score=" + str(score) + "  lives=" + str(lives) + "  level=" + str(level), FG, BG)
+    text(24, 38, "A/D or arrows move   SPACE launch   Q quit", DIM, BG)
+end
+
+fn draw_game_over()
+    rect(W / 2 - 190, H / 2 - 50, 380, 100, 0x404040)
+    rect(W / 2 - 188, H / 2 - 48, 376, 96, BG)
+    text(W / 2 - 150, H / 2 - 16, message, FG, BG)
+    text(W / 2 - 120, H / 2 + 10, "press any key to exit", DIM, BG)
+end
+
+reset_bricks()
+reset_ball()
+gclear(BG)
+draw_all_bricks()
+draw_hud()
+rect(px, py, PAD_W, PAD_H, PAD)
+rect(bx, by, BS, BS, BALL)
+hint_drawn = false
+
+while running
+    old_px = px
+    old_bx = bx
+    old_by = by
+    old_score = score
+    old_lives = lives
+    old_level = level
+    old_stuck = stuck
+    brick_hit = false
+    hit_bx = 0
+    hit_by = 0
+    redraw_bricks = false
+
+    k = key()
+    if k == 27 or k == 113 or k == 81
+        running = false
+    elif over
+        if k != 0
+            running = false
+        end
+    else
+        if k == 97 or k == 65 or k == 259
+            px = px - 30
+        elif k == 100 or k == 68 or k == 260
+            px = px + 30
+        elif k == 32
+            launch_ball()
+        end
+        if px < 8
+            px = 8
+        elif px + PAD_W > W - 8
+            px = W - 8 - PAD_W
+        end
+
+        if stuck
+            bx = px + PAD_W / 2 - BS / 2
+            by = py - BS
+        else
+            bx = bx + vx
+            by = by + vy
+            if bx <= 8
+                bx = 8
+                vx = -vx
+            elif bx + BS >= W - 8
+                bx = W - 8 - BS
+                vx = -vx
+            end
+            ceiling = 58
+            if by <= ceiling
+                by = ceiling
+                vy = -vy
+            end
+
+            if vy > 0 and by + BS >= py and by <= py + PAD_H and bx + BS >= px and bx <= px + PAD_W
+                by = py - BS
+                vy = -vy
+                if vy > -5
+                    vy = vy - 1
+                end
+                offset = (bx + BS / 2 - (px + PAD_W / 2)) * 6 / (PAD_W / 2)
+                vx = vx + offset
+                if vx > 9
+                    vx = 9
+                elif vx < -9
+                    vx = -9
+                end
+                if vx == 0
+                    vx = 2
+                end
+            end
+
+            hit = false
+            r = 0
+            while r < ROWS and not hit
+                c = 0
+                while c < COLS and not hit
+                    if bricks[r][c] == 1
+                        brx = MARGIN + c * (BW + GAP)
+                        bry = TOP + r * (BH + GAP)
+                        if bx + BS > brx and bx < brx + BW and by + BS > bry and by < bry + BH
+                            bricks[r][c] = 0
+                            hit_bx = brx
+                            hit_by = bry
+                            brick_hit = true
+                            score = score + 10 * (ROWS - r) * level
+                            vy = -vy
+                            hit = true
+                        end
+                    end
+                    c = c + 1
+                end
+                r = r + 1
+            end
+
+            if by > H + 20
+                lives = lives - 1
+                if lives <= 0
+                    over = true
+                    message = "GAME OVER - score " + str(score)
+                else
+                    reset_ball()
+                end
+            elif bricks_left() == 0
+                level = level + 1
+                score = score + 100
+                reset_bricks()
+                redraw_bricks = true
+                reset_ball()
+            end
+        end
+
+        if old_bx != bx or old_by != by
+            rect(old_bx, old_by, BS, BS, BG)
+        end
+        if old_px != px
+            rect(old_px, py, PAD_W, PAD_H, BG)
+        end
+        if brick_hit
+            rect(hit_bx, hit_by, BW, BH, BG)
+        end
+        if redraw_bricks
+            clear_bricks_area()
+            draw_all_bricks()
+        end
+        rect(px, py, PAD_W, PAD_H, PAD)
+        rect(bx, by, BS, BS, BALL)
+
+        if old_score != score or old_lives != lives or old_level != level
+            draw_hud()
+        end
+        if stuck and not hint_drawn
+            text(W / 2 - 76, H - 78, "SPACE to launch", DIM, BG)
+            hint_drawn = true
+        elif not stuck and hint_drawn
+            rect(W / 2 - 78, H - 80, 190, 20, BG)
+            hint_drawn = false
+        end
+        if over
+            draw_game_over()
+        end
+        sleep(16)
+    end
+end
+
+gclear(BG)

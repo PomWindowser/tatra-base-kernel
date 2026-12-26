@@ -1,0 +1,414 @@
+TATRA BASIC SCRIPT (.tbs) - HANDS-ON TUTORIAL AND QUICK REFERENCE
+===============================================================
+
+Tatra Basic Script is the interpreted scripting language of Tatra OS.
+A .tbs file is read and executed directly by the Ring 3 tool run.tat
+through the shell command `run`. There is no compiler, no line-number
+boilerplate, no GOTO/GOSUB and no LET keyword. Programs are plain text.
+
+The complete example set lives in:
+    C:/norm/exampletbs/
+and is mirrored on R:/norm/exampletbs/ in this image.
+
+Start a script from the shell:
+    run C:/norm/exampletbs/snake.tbs
+    run C:/norm/exampletbs/breakout.tbs
+or change into the folder and use a short path:
+    cd C:/norm/exampletbs
+    run snake.tbs
+
+Scripts stop on Q or ESC (each example shows its own controls), and
+runtime errors print `run: <file>:<line>: <message>` and return cleanly
+to the shell.
+
+
+COMMANDS AT A GLANCE
+--------------------
+Start and manage scripts from the shell:
+    run <script.tbs> [args...]   run a script
+    cd C:/norm/exampletbs         enter the examples folder
+    ls                            list files
+    write <file>                  open the text editor
+    help                          list shell tools
+
+Script statements:
+    name = expr                   assignment
+    target[i] = expr              array assignment
+    print, echo, write            output
+    if / elif / else / end        conditional
+    while / end                   condition loop
+    for / to / step / end         counted loop
+    fn / return / end             function
+    break, continue               loop control
+
+Script builtins:
+    print(...)  echo(...)  write(...)  str(x)  len(x)
+    clear()  locate(x,y)  color(fg,bg)
+    width()  height()  gclear(color)  pixel(x,y,c)
+    line(x1,y1,x2,y2,c)  rect(x,y,w,h,c)  text(x,y,s,fg,bg)
+    key()  waitkey()  ticks()  sleep(ms)  rnd(max)
+    sin(deg)  cos(deg)  abs(x)  min(a,b)  max(a,b)  isqrt(n)
+    array(n)  array2(rows,cols)
+
+Comments:
+    # line comment
+    // line comment
+    /* block comment */
+
+
+PART 1 - STEP-BY-STEP TOUR
+--------------------------
+
+Step 1: run an interpreted game
+    run C:/norm/exampletbs/snake.tbs
+Snake is a plain .tbs text file, not a compiled .tat binary. It calls the
+generic screen and timer builtins (gclear, rect, text, key, ticks, sleep)
+while the game logic is written in Tatra Basic Script. Press Q or ESC to
+return to the shell.
+
+Step 2: write and run your first script
+Create `hello.tbs` (for example with the shell's text editor) with:
+    name = "Tatra"
+    n = 3
+    print "Hello from", name, n
+Run it:
+    run hello.tbs
+Output:  Hello from Tatra 3
+Notice:
+  * assignment is just `name = value` (no LET);
+  * there are no line numbers;
+  * `print` is a statement and also prints its arguments separated by
+    a single space, finishing with a newline;
+  * strings use double quotes and integers are 32-bit signed values.
+
+Step 3: arithmetic, strings and truth values
+    a = 7
+    b = 3
+    print a + b, a - b, a * b, a / b, a % b
+    print -a, (a + b) * 2
+    print "score=" + str(a * 10)
+    ok = true
+    print ok, not ok
+Results: 10 4 21 2 1, then -7 20, then score=70, then true false.
+`/` is integer division truncated toward zero and `%` is remainder.
+Joining a string with a number using `+` converts the number to text;
+`str(x)` performs the same conversion explicitly. Booleans print as
+`true` or `false`. Numbers may be decimal or hexadecimal (0xFF).
+
+Step 4: decisions and loops
+    for i = 1 to 5
+        if i % 2 == 0
+            print i, "is even"
+        elif i == 5
+            print i, "is five"
+        else
+            print i, "is odd"
+        end
+    end
+    n = 3
+    while n > 0
+        print "countdown", n
+        n = n - 1
+    end
+Conditions combine with `and`, `or` and `not`. `elif` may be repeated
+any number of times and `else` is optional. Every block closes with
+`end`. Use `break` to leave a loop early and `continue` to jump to the
+next iteration. `step` changes the for-loop increment; negative steps
+count down:
+    for i = 10 to 2 step -2
+        print i
+    end
+
+Step 5: functions
+    fn twice(x)
+        return x * 2
+    end
+
+    fn add(a, b)
+        return a + b
+    end
+
+    print twice(21), add(4, 5)
+Parameters are local to the call. Variables first assigned inside a
+function stay local; an assignment to a name that already exists as a
+global variable updates that global (useful for scores or arrays).
+Top-level functions are registered before the script starts, so a
+function may call another function defined later, and recursion works
+(up to 64 nested calls). A function with no return yields no value.
+
+Step 6: arrays
+    scores = array(5)
+    for i = 0 to 4
+        scores[i] = i * i
+    end
+    print scores[0], scores[4], len(scores)
+
+    grid = array2(3, 4)       # 3 rows, 4 columns, all zeros
+    grid[1][2] = 99
+    print grid[1][2]
+
+Indexes start at 0. Reading or writing outside the array, indexing a
+non-array, or using a non-integer index is a clean runtime error with
+the line number. Arrays are held by reference: assigning an array to
+another variable aliases the same array until one variable is assigned
+a new array.
+
+Step 7: keyboard, time and randomness
+    start = ticks()
+    dir = rnd(4)              # 0, 1, 2 or 3
+    print "random direction", dir
+    while ticks() - start < 1000
+        k = key()             # non-blocking: 0 when no key is waiting
+        if k == 27 or k == 113
+            break             # ESC or Q
+        end
+        sleep(10)
+    end
+    print "one second has passed"
+    k = waitkey()             # blocking read; returns a key code
+`ticks()` advances at 1000 Hz (one tick per millisecond); subtraction
+handles 32-bit wraparound. `sleep(ms)` waits without touching the
+screen. `rnd(max)` returns an integer from 0 to max-1. `key()` returns
+0 when none is pending. `waitkey()` blocks until a key arrives. Common
+codes: Enter 10 or 13, ESC 27, Backspace 8, letters are their lowercase
+ASCII codes (Q = 113), arrow keys are Up 256, Down 257, Left 259,
+Right 260, and space is 32.
+
+Step 8: drawing on screen
+The framebuffer is a 24-bit RGB surface whose size is reported by
+`width()` and `height()`. Colors are packed as 0xRRGGBB, for example
+0xFF0000 is red, 0x00FF00 green, 0x0000FF blue, 0xFFFFFF white.
+    W = width()
+    H = height()
+    x = 40
+    y = H / 2
+    vx = 5
+    gclear(0x000000)
+    line(0, H - 20, W - 1, H - 20, 0x406080)
+    rect(40, 30, 160, 30, 0x203858)
+    text(48, 39, "BOUNCE TEST", 0xFFFFFF, 0x203858)
+    while true
+        rect(x - 2, y - 2, 24, 24, 0x101828)  # erase old ball
+        x = x + vx
+        if x < 10 or x + 20 > W - 10
+            vx = -vx
+        end
+        rect(x, y, 20, 20, 0xFFE060)          # draw new ball
+        k = key()
+        if k == 27 or k == 113
+            break
+        end
+        sleep(16)
+    end
+`gclear(color)` fills the entire framebuffer in one call. `rect` is a
+filled rectangle, `line` is Bresenham line drawing, `pixel` sets a
+single pixel, `text` draws each character with a 12-pixel advance.
+`clear()`, `locate(x,y)` and `color(fg,bg)` control the text console and
+work best for text output and simple menus.
+
+Step 9: reading errors
+Try a script containing `print 10 / 0`. The shell prints:
+    run: bad.tbs:1: division by zero
+and returns normally; the OS stays healthy. Other protected errors
+include unknown variables or functions, wrong argument counts, array
+out-of-bounds indexes, negative sleep/rect sizes, and out-of-memory.
+Every diagnostic carries the source line number.
+
+Step 10: script arguments
+`args` is an array of strings holding the arguments after the script
+path, and `argc` is their count:
+    # saved as showargs.tbs
+    print "script argument count:", argc
+    for i = 0 to argc - 1
+        print i, args[i]
+    end
+Run:
+    run showargs.tbs alpha beta
+Output:
+    script argument count: 2
+    0 alpha
+    1 beta
+
+
+PART 2 - EXAMPLE PROGRAMS IN C:/norm/exampletbs/
+------------------------------------------------
+tutorial.txt  this guide and quick reference
+snake.tbs     snake game; WASD or arrows turn, P pause, Q or ESC quit
+pong.tbs      two-paddle game; W/S or Up/Down move, Q or ESC quits
+breakout.tbs  brick breaker; A/D or Left/Right move, SPACE launches
+3d.tbs        wireframe cube, octahedron and pyramid; S or SPACE switches
+              shape, Q or ESC quits
+
+All four games draw on a black framebuffer. They are plain .tbs source;
+the runtime only provides the drawing, input, time and math primitives.
+
+PART 3 - COMPLETE QUICK REFERENCE
+---------------------------------
+
+A. LEXICAL RULES
+  # comment                 rest of the line is ignored
+  // comment                rest of the line is ignored
+  /* comment */             block comment; may span lines
+  "text"                    string literal; escapes: \" \\ \n \t \r
+  123  0x7F                  decimal or hexadecimal integer literal
+  true  false               boolean literals
+  _ ; \                     backslash before newline continues a line;
+                            a semicolon separates statements on one line
+  Source files must be smaller than 32768 bytes.
+
+B. KEYWORDS AND STATEMENTS
+  name = expr               assignment; evaluates expr and stores it
+                            in variable `name`; no return value
+  target[i] = expr          stores expr in an array element (1D) or
+                            grid[y][x] (2D); no return value; errors on
+                            non-array/bad index/out of bounds
+  if cond ... elif cond ... else ... end
+                            conditional. `cond` is truthy if nonzero
+                            integer, true, non-empty string or non-empty
+                            array. Zero iterations/returns; executes one
+                            branch. `elif` and `else` are optional.
+                            Returns/reports the branch's statements only.
+  while cond ... end        repeats body while cond is truthy; returns
+                            none; `break` exits, `continue` skips to the
+                            condition test.
+  for var = start to stop [step inc] ... end
+                            assigns integer var from start toward stop by
+                            step (default 1; stop inclusive). All three
+                            expressions must evaluate to integers and
+                            step must be nonzero. `break` exits,
+                            `continue` advances to the next value.
+  fn name(p1, p2, ...) ... end
+                            defines a top-level function with local
+                            parameters (parentheses are required; the
+                            colon after `)` is optional; `fn name(p1, p2):`
+                            is the normal form). Registers before the
+                            script runs; returns none.
+  return [expr]             leaves the current function, yielding expr
+                            (no value if omitted). Error outside a fn.
+  break                     exits the innermost while/for loop; no value.
+                            Error outside a loop.
+  continue                  jumps to the next iteration of the innermost
+                            loop; no value. Error outside a loop.
+  expr                      evaluates an expression for its side effects
+                            (for example a builtin call like pixel(...) or
+                            a user function call like draw_frame()); the
+                            result is discarded.
+  print expr[, expr...]     statement form of print; see builtins.
+  echo expr[, expr...]      alias of print; see builtins.
+  write expr[, expr...]     statement form of write; see builtins.
+
+C. OPERATORS (highest precedence at the top)
+  ( expr )                  grouping
+  f(args)  a[i]             function call, array indexing (left-to-right,
+                            chains such as grid[y][x] are supported)
+  -x   +x   not x           unary minus, unary plus, logical negation;
+                            -/+ require a number, not returns a boolean
+  *   /   %                 integer multiply, divide (truncates toward
+                            zero), remainder; division/remainder by zero
+                            is a runtime error
+  +   -                     integer add/subtract, or string concatenation
+                            when either operand is a string (numbers are
+                            converted to text)
+  <   <=   >   >=           integer comparisons; return boolean
+  ==   !=                   equality/inequality; compare numbers or two
+                            strings; return boolean
+  and                       short-circuit logical AND; returns boolean
+  or                        short-circuit logical OR; returns boolean
+  Assignment `=` is a statement operator, not a general expression.
+
+D. SPECIAL VARIABLES
+  args                      array of strings: arguments passed to the
+                            script after its filename, e.g. `run x.tbs a b`
+                            gives ["a", "b"]; read-only by convention
+  argc                      integer number of entries in args (0 when no
+                            arguments were supplied)
+
+E. BUILTINS - OUTPUT AND STRINGS
+  print(a, ...) -> none
+      Command/function form. Prints each argument separated by one space
+      followed by a newline. Arrays print as <array>; booleans as
+      true/false. With no arguments prints just a newline.
+  echo(a, ...) -> none
+      Exact alias of print, in statement or call form.
+  write(a, ...) -> none
+      Like print but does not append a newline.
+  str(x) -> string
+      Converts any value to text (integers, booleans, strings, arrays).
+  len(x) -> int
+      Length of a string in bytes or number of elements in an array;
+      error for other types.
+
+F. BUILTINS - TEXT CONSOLE
+  clear() -> none
+      Clears the text console (not the graphics framebuffer).
+  locate(x, y) -> none
+      Moves the text console cursor to column x, row y (0-based).
+  color(fg, bg) -> none
+      Sets the text console foreground and background color numbers.
+
+G. BUILTINS - GRAPHICS FRAMEBUFFER (0xRRGGBB colors, 12 px text cells)
+  width() -> int
+      Current framebuffer width in pixels.
+  height() -> int
+      Current framebuffer height in pixels.
+  gclear(color) -> none
+      Fills the whole framebuffer with color.
+  pixel(x, y, color) -> none
+      Sets one pixel at (x, y) to color.
+  line(x1, y1, x2, y2, color) -> none
+      Draws a line from (x1,y1) to (x2,y2), inclusive, in color.
+  rect(x, y, w, h, color) -> none
+      Fills a rectangle with top-left (x,y) and size w by h; w and h
+      must be non-negative. Error on negative size.
+  text(x, y, s, fg, bg) -> none
+      Draws string s with its top-left at (x,y), advancing 12 pixels per
+      character, using foreground fg and background bg.
+
+H. BUILTINS - INPUT, TIME AND RANDOM
+  key() -> int
+      Non-blocking keyboard read: returns the pending key code or 0
+      when no key is waiting.
+  waitkey() -> int
+      Blocking keyboard read: waits for and returns one key code.
+      (Enter 10/13, ESC 27, Backspace 8, Up 256, Down 257, Left 259,
+      Right 260; letters/digits use their ASCII codes.)
+  ticks() -> int
+      Milliseconds since boot from the 1000 Hz kernel timer (32-bit
+      value that wraps; use `ticks() - start >= ms`).
+  sleep(ms) -> none
+      Busy-waits ms milliseconds (ms must be >= 0; error otherwise).
+  rnd(max) -> int
+      Pseudo-random integer in [0, max); max must be positive.
+
+I. BUILTINS - INTEGER MATH
+  sin(deg) -> int
+      Sine of angle deg in degrees, returned in thousandths (-1000..1000)
+      from an integer lookup table.
+  cos(deg) -> int
+      Cosine of angle deg in degrees, in thousandths (-1000..1000).
+  abs(x) -> int
+      Absolute value of integer x.
+  min(a, b) -> int
+      Smaller of two integers.
+  max(a, b) -> int
+      Larger of two integers.
+  isqrt(n) -> int
+      Floor of the integer square root of n; n must be >= 0.
+
+J. BUILTINS - ARRAYS
+  array(n) -> array
+      Creates a 1D array of n integer elements initialised to 0;
+      0 <= n <= 8192. Access with a[i].
+  array2(rows, cols) -> 2D array
+      Creates rows rows, each an array of cols integer zeros; rows up to
+      512 and rows*cols up to 8192. Access with grid[y][x].
+
+K. VALUES, SCOPES AND LIMITS
+  Types: 32-bit signed integer, boolean, string, array, and no-value
+  (returned by statements/builtins that produce nothing).
+  Arithmetic wraps as 32-bit signed integers; no floating point is used
+  anywhere, including sin/cos (fixed thousandths) and isqrt.
+  Errors are line-numbered and return control to the shell: unknown
+  variable/function, type mismatch, division by zero, array bounds,
+  missing script, wrong argument counts, and call depth > 64.
+END OF TUTORIAL

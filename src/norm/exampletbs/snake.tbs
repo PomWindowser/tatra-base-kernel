@@ -1,0 +1,184 @@
+# snake.tbs
+# WASD or arrows turn, P pauses, Q or ESC quits.
+
+W = width()
+H = height()
+CELL = 16
+COLS = 24
+ROWS = 18
+GW = COLS * CELL
+GH = ROWS * CELL
+OX = (W - GW) / 2
+OY = (H - GH) / 2 + 10
+
+BG = 0x000000
+BOARD = 0x000000
+HEAD = 0xFFFFFF
+BODY = 0x40B060
+FOOD = 0xFF4040
+GRID = 0x303030
+WHITE = 0xFFFFFF
+DIM = 0xA0A0A0
+
+sx = array(256)
+sy = array(256)
+slen = 3
+dir = 1
+
+for i = 0 to 2
+    sx[i] = 8 - i
+    sy[i] = 9
+end
+
+food_x = 16
+food_y = 9
+score = 0
+speed = 9
+alive = true
+paused = false
+
+fn place_food()
+    ok = false
+    while not ok
+        fx = rnd(COLS)
+        fy = rnd(ROWS)
+        ok = true
+        for i = 0 to slen - 1
+            if sx[i] == fx and sy[i] == fy
+                ok = false
+            end
+        end
+    end
+    food_x = fx
+    food_y = fy
+end
+
+fn set_dir(nd)
+    if nd == 0 and dir != 2
+        dir = 0
+    elif nd == 2 and dir != 0
+        dir = 2
+    elif nd == 3 and dir != 1
+        dir = 3
+    elif nd == 1 and dir != 3
+        dir = 1
+    end
+end
+
+fn draw_cell(cx, cy, color)
+    rect(OX + cx * CELL + 1, OY + cy * CELL + 1, CELL - 2, CELL - 2, color)
+end
+
+fn draw_board()
+    rect(OX, OY, GW, GH, BOARD)
+    draw_cell(food_x, food_y, FOOD)
+    for i = slen - 1 to 0 step -1
+        if i == 0
+            draw_cell(sx[i], sy[i], HEAD)
+        else
+            draw_cell(sx[i], sy[i], BODY)
+        end
+    end
+end
+
+fn draw_hud()
+    rect(0, 0, W, 48, BG)
+    text(OX, 12, "SNAKE  score=" + str(score) + "  speed=" + str(speed), WHITE, BG)
+    text(OX, 28, "WASD/arrows turn  P pause  Q quit", DIM, BG)
+end
+
+fn pause_loop()
+    while true
+        k = key()
+        if k == 112 or k == 80
+            return
+        end
+        if k == 113 or k == 81 or k == 27
+            alive = false
+            return
+        end
+        sleep(20)
+    end
+end
+
+place_food()
+gclear(BG)
+rect(OX - 2, OY - 2, GW + 4, GH + 4, GRID)
+draw_hud()
+draw_board()
+last_tick = ticks()
+
+while alive
+    k = key()
+    if k != 0
+        if k == 119 or k == 87 or k == 256
+            set_dir(0)
+        elif k == 100 or k == 68 or k == 260
+            set_dir(1)
+        elif k == 115 or k == 83 or k == 257
+            set_dir(2)
+        elif k == 97 or k == 65 or k == 259
+            set_dir(3)
+        elif k == 112 or k == 80
+            paused = true
+            pause_loop()
+            paused = false
+            last_tick = ticks()
+        elif k == 113 or k == 81 or k == 27
+            alive = false
+        end
+    end
+
+    now = ticks()
+    delay = 1000 / speed
+    if alive and now - last_tick >= delay
+        last_tick = now
+        nx = sx[0]
+        ny = sy[0]
+        if dir == 0
+            ny = ny - 1
+        elif dir == 1
+            nx = nx + 1
+        elif dir == 2
+            ny = ny + 1
+        else
+            nx = nx - 1
+        end
+
+        if nx < 0 or nx >= COLS or ny < 0 or ny >= ROWS
+            alive = false
+        else
+            for i = 0 to slen - 1
+                if sx[i] == nx and sy[i] == ny
+                    alive = false
+                end
+            end
+            if alive
+                if nx == food_x and ny == food_y
+                    score = score + 10
+                    if slen < 250
+                        slen = slen + 1
+                    end
+                    if speed < 24
+                        speed = speed + 1
+                    end
+                    place_food()
+                end
+                for i = slen - 1 to 1 step -1
+                    sx[i] = sx[i - 1]
+                    sy[i] = sy[i - 1]
+                end
+                sx[0] = nx
+                sy[0] = ny
+                draw_board()
+                draw_hud()
+            end
+        end
+    end
+    sleep(5)
+end
+
+gclear(BG)
+text(OX, OY + GH / 2 - 12, "GAME OVER - score " + str(score), 0xFF8080, BG)
+text(OX, OY + GH / 2 + 8, "press any key to return", WHITE, BG)
+waitkey()

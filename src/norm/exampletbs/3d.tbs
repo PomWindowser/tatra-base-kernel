@@ -1,0 +1,240 @@
+# 3d.tbs
+# S or SPACE changes shape; Q or ESC quits.
+
+W = width()
+H = height()
+CX = W / 2
+CY = H / 2 - 10
+BG = 0x000000
+WHITE = 0xFFFFFF
+EDGE_A = 0x60C0FF
+EDGE_B = 0xFFC850
+TEXT_DIM = 0xA0A0A0
+
+vx = array(8)
+vy = array(8)
+vz = array(8)
+ex = array(24)
+ey = array(24)
+ec = 0
+pcx = array(8)
+pcy = array(8)
+
+shape = 0
+shape_name = "CUBE"
+angle_y = 0
+angle_x = 25
+scale = 900
+
+fn set_vertex(i, x, y, z)
+    vx[i] = x * scale / 1000
+    vy[i] = y * scale / 1000
+    vz[i] = z * scale / 1000
+end
+
+fn add_edge(i, a, b)
+    ex[i] = a
+    ey[i] = b
+    ec = i + 1
+end
+
+fn build_cube()
+    ec = 0
+    set_vertex(0, -700, -700, -700)
+    set_vertex(1, 700, -700, -700)
+    set_vertex(2, 700, 700, -700)
+    set_vertex(3, -700, 700, -700)
+    set_vertex(4, -700, -700, 700)
+    set_vertex(5, 700, -700, 700)
+    set_vertex(6, 700, 700, 700)
+    set_vertex(7, -700, 700, 700)
+    add_edge(0, 0, 1)
+    add_edge(1, 1, 2)
+    add_edge(2, 2, 3)
+    add_edge(3, 3, 0)
+    add_edge(4, 4, 5)
+    add_edge(5, 5, 6)
+    add_edge(6, 6, 7)
+    add_edge(7, 7, 4)
+    add_edge(8, 0, 4)
+    add_edge(9, 1, 5)
+    add_edge(10, 2, 6)
+    add_edge(11, 3, 7)
+end
+
+fn build_octahedron()
+    ec = 0
+    set_vertex(0, 900, 0, 0)
+    set_vertex(1, -900, 0, 0)
+    set_vertex(2, 0, 900, 0)
+    set_vertex(3, 0, -900, 0)
+    set_vertex(4, 0, 0, 900)
+    set_vertex(5, 0, 0, -900)
+    add_edge(0, 0, 2)
+    add_edge(1, 2, 1)
+    add_edge(2, 1, 3)
+    add_edge(3, 3, 0)
+    add_edge(4, 0, 5)
+    add_edge(5, 5, 1)
+    add_edge(6, 1, 4)
+    add_edge(7, 4, 0)
+    add_edge(8, 2, 4)
+    add_edge(9, 4, 3)
+    add_edge(10, 3, 5)
+    add_edge(11, 5, 2)
+end
+
+fn build_pyramid()
+    ec = 0
+    set_vertex(0, -800, -500, -800)
+    set_vertex(1, 800, -500, -800)
+    set_vertex(2, 800, -500, 800)
+    set_vertex(3, -800, -500, 800)
+    set_vertex(4, 0, 900, 0)
+    add_edge(0, 0, 1)
+    add_edge(1, 1, 2)
+    add_edge(2, 2, 3)
+    add_edge(3, 3, 0)
+    add_edge(4, 0, 4)
+    add_edge(5, 1, 4)
+    add_edge(6, 2, 4)
+    add_edge(7, 3, 4)
+end
+
+fn rebuild_shape()
+    if shape == 0
+        shape_name = "CUBE"
+        build_cube()
+    elif shape == 1
+        shape_name = "OCTAHEDRON"
+        build_octahedron()
+    else
+        shape_name = "PYRAMID"
+        build_pyramid()
+    end
+end
+
+fn project()
+    cy = cos(angle_y)
+    sy = sin(angle_y)
+    cx = cos(angle_x)
+    sxv = sin(angle_x)
+    for i = 0 to 7
+        if i < ec
+            x1 = (vx[i] * cy - vz[i] * sy) / 1000
+            z1 = (vx[i] * sy + vz[i] * cy) / 1000
+            y1 = vy[i]
+            y2 = (y1 * cx - z1 * sxv) / 1000
+            z2 = (y1 * sxv + z1 * cx) / 1000
+            depth = z2 + 3200
+            if depth < 400
+                depth = 400
+            end
+            pcx[i] = CX + (x1 * 520) / depth
+            pcy[i] = CY + (y2 * 520) / depth
+        end
+    end
+end
+
+fn draw_hud()
+    rect(0, 0, W, 54, BG)
+    text(CX - 120, 16, "TATRA 3D  " + shape_name, WHITE, BG)
+    text(CX - 150, 34, "S / SPACE: shape   Q / ESC: quit", TEXT_DIM, BG)
+end
+
+rebuild_shape()
+gclear(BG)
+draw_hud()
+running = true
+have_old = false
+old_minx = 0
+old_miny = 0
+old_maxx = 0
+old_maxy = 0
+shape_dirty = false
+
+while running
+    k = key()
+    if k == 27 or k == 113 or k == 81
+        running = false
+    elif k == 115 or k == 83 or k == 32
+        shape = shape + 1
+        if shape > 2
+            shape = 0
+        end
+        rebuild_shape()
+        shape_dirty = true
+    end
+
+    angle_y = (angle_y + 2) % 360
+    angle_x = (angle_x + 1) % 360
+    project()
+
+    if have_old
+        rect(old_minx, old_miny, old_maxx - old_minx + 1, old_maxy - old_miny + 1, BG)
+    end
+    if shape_dirty
+        draw_hud()
+        shape_dirty = false
+    end
+
+    minx = W
+    miny = H
+    maxx = 0
+    maxy = 0
+    for e = 0 to ec - 1
+        a = ex[e]
+        b = ey[e]
+        if e % 2 == 0
+            line(pcx[a], pcy[a], pcx[b], pcy[b], EDGE_A)
+        else
+            line(pcx[a], pcy[a], pcx[b], pcy[b], EDGE_B)
+        end
+        rect(pcx[a] - 1, pcy[a] - 1, 3, 3, WHITE)
+        rect(pcx[b] - 1, pcy[b] - 1, 3, 3, WHITE)
+        if pcx[a] < minx
+            minx = pcx[a]
+        end
+        if pcx[b] < minx
+            minx = pcx[b]
+        end
+        if pcy[a] < miny
+            miny = pcy[a]
+        end
+        if pcy[b] < miny
+            miny = pcy[b]
+        end
+        if pcx[a] > maxx
+            maxx = pcx[a]
+        end
+        if pcx[b] > maxx
+            maxx = pcx[b]
+        end
+        if pcy[a] > maxy
+            maxy = pcy[a]
+        end
+        if pcy[b] > maxy
+            maxy = pcy[b]
+        end
+    end
+    old_minx = minx - 4
+    old_miny = miny - 4
+    old_maxx = maxx + 4
+    old_maxy = maxy + 4
+    if old_minx < 0
+        old_minx = 0
+    end
+    if old_miny < 0
+        old_miny = 0
+    end
+    if old_maxx >= W
+        old_maxx = W - 1
+    end
+    if old_maxy >= H
+        old_maxy = H - 1
+    end
+    have_old = true
+    sleep(33)
+end
+
+gclear(BG)

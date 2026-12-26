@@ -1,0 +1,18 @@
+# Tatra OS 0.2.0-Krivan-Preview boot configuration.
+# Stage 2 reads this file from C: (or the R: mirror when C: is damaged) and
+# resolves every path below through the FAT32 tree.
+version = Tatra OS 0.2.0-Krivan-Preview
+kernel = sys/krnl.tat
+shell = C:/sys/shell.tat
+display = C:/sys/drivers/tbdg.to
+tools = C:/norm/tools
+manifest = sys/manifest.txt
+users = C:/sys/users.db
+drives = C:/sys/drives.cfg
+tat_api = C:/sys/api/tat_api.tat
+to_api = C:/sys/api/to_api.tat
+recovery = R:/recovery.tat
+# The setup floppy carries the installer archive; a normal disk does not have
+# it, so stage 2 skips the install step when the file is absent.
+install = C:/sys/install.tat
+mode = 32x
