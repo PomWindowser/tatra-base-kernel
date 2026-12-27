@@ -126,6 +126,15 @@ instead of wiping the screen each frame. `write` strips CRs and tabs when
 loading (so `tutorial.txt` doesn't show stray `?` glyphs) and opens files up to
 32 KiB.
 
+## Adding a Video
+
+1. Put your source clip (for example, `input.mp4`) inside `src/videos/`.
+2. Convert it into a 320px-wide, 15 fps Motion JPEG `.avi` file and delete `input.mp4` once conversion succeeds, because `make` will fail without a valid `.avi` file:
+
+```bash
+ffmpeg -i src/videos/input.mp4 -vf "scale=320:-2,fps=15" -c:v mjpeg -q:v 12 -pix_fmt yuvj420p -an src/videos/output.avi && rm src/videos/input.mp4
+```
+
 ## Tools and drivers
 
 Tools are flat binaries linked at `0x80000` and see `struct tat_api` at
